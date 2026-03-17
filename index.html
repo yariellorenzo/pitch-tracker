@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pitch Tracker | YL Studio</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0a; color: #e6e6e6; min-height: 100vh; }
+    header { padding: 24px 40px; border-bottom: 1px solid #1e1e1e; display: flex; justify-content: space-between; align-items: center; background: rgba(10,10,10,0.95); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px); }
+    .logo { font-size: 1.1rem; font-weight: 700; color: #fff; }
+    .logo span { color: #6366f1; }
+    .stats { display: flex; gap: 20px; }
+    .stat { text-align: center; }
+    .stat .n { font-size: 1.3rem; font-weight: 700; color: #6366f1; }
+    .stat .l { font-size: 0.7rem; color: #555; text-transform: uppercase; letter-spacing: 1px; }
+    .main { max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+    .add-form { background: rgba(99,102,241,0.05); border: 1px solid rgba(99,102,241,0.2); border-radius: 14px; padding: 24px; margin-bottom: 30px; }
+    .add-form h2 { font-size: 0.85rem; letter-spacing: 2px; text-transform: uppercase; color: #6366f1; margin-bottom: 16px; }
+    .form-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; }
+    .form-group label { display: block; font-size: 0.75rem; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .form-group input, .form-group select { width: 100%; background: rgba(99,102,241,0.05); border: 1px solid rgba(99,102,241,0.2); border-radius: 8px; padding: 10px 12px; color: #e6e6e6; font-size: 0.9rem; outline: none; font-family: inherit; transition: border 0.2s; }
+    .form-group input:focus, .form-group select:focus { border-color: rgba(99,102,241,0.5); }
+    .form-group select option { background: #1a1a1a; }
+    .btn-add { padding: 10px 20px; background: #6366f1; color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; white-space: nowrap; height: 40px; }
+    .btn-add:hover { background: #4f46e5; box-shadow: 0 0 20px rgba(99,102,241,0.3); }
+    .section-title { font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: #444; margin-bottom: 16px; }
+    .pitch-list { display: flex; flex-direction: column; gap: 10px; }
+    .pitch-card { background: #0f0f0f; border: 1px solid #1a1a1a; border-radius: 12px; padding: 16px 20px; display: grid; grid-template-columns: 1fr auto auto auto; gap: 16px; align-items: center; transition: all 0.2s; }
+    .pitch-card:hover { border-color: #2a2a2a; }
+    .pitch-name { font-size: 0.95rem; font-weight: 600; color: #e6e6e6; }
+    .pitch-method { font-size: 0.75rem; color: #555; margin-top: 3px; }
+    .pitch-date { font-size: 0.75rem; color: #444; }
+    .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; border: none; transition: all 0.2s; }
+    .status-sent { background: rgba(99,102,241,0.15); color: #818cf8; }
+    .status-replied { background: rgba(34,197,94,0.15); color: #4ade80; }
+    .status-interested { background: rgba(234,179,8,0.15); color: #fbbf24; }
+    .status-closed { background: rgba(16,185,129,0.2); color: #34d399; }
+    .status-no { background: rgba(239,68,68,0.1); color: #f87171; }
+    .status-followup { background: rgba(249,115,22,0.15); color: #fb923c; }
+    .btn-delete { background: transparent; border: none; color: #333; cursor: pointer; font-size: 1rem; padding: 4px; transition: color 0.2s; }
+    .btn-delete:hover { color: #ef4444; }
+    .followup-badge { font-size: 0.7rem; color: #fb923c; background: rgba(249,115,22,0.1); padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+    .empty { text-align: center; padding: 50px 20px; color: #333; font-size: 0.9rem; }
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .filter-btn { padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; border: 1px solid #2a2a2a; background: transparent; color: #555; cursor: pointer; transition: all 0.2s; }
+    .filter-btn.active, .filter-btn:hover { border-color: #6366f1; color: #6366f1; }
+    @media(max-width:600px){ .form-row{grid-template-columns:1fr;} .pitch-card{grid-template-columns:1fr auto;} header{padding:16px 20px;} }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">YL<span>STUDIO</span> · Pitch Tracker</div>
+  <div class="stats">
+    <div class="stat"><div class="n" id="totalCount">0</div><div class="l">Pitched</div></div>
+    <div class="stat"><div class="n" id="interestedCount">0</div><div class="l">Interested</div></div>
+    <div class="stat"><div class="n" id="closedCount">0</div><div class="l">Closed</div></div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="add-form">
+    <h2>+ Log a Pitch</h2>
+    <div class="form-row">
+      <div class="form-group"><label>Business Name</label><input type="text" id="bizName" placeholder="e.g. Charles Taylor Moving" /></div>
+      <div class="form-group"><label>Method</label>
+        <select id="method">
+          <option>Instagram DM</option>
+          <option>Phone Call</option>
+          <option>Email</option>
+          <option>In Person</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Status</label>
+        <select id="status">
+          <option value="sent">Sent</option>
+          <option value="replied">Replied</option>
+          <option value="interested">Interested</option>
+          <option value="closed">Closed 💰</option>
+          <option value="no">No Thanks</option>
+          <option value="followup">Follow Up</option>
+        </select>
+      </div>
+      <button class="btn-add" onclick="addPitch()">Add</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterPitches('all', this)">All</button>
+    <button class="filter-btn" onclick="filterPitches('sent', this)">Sent</button>
+    <button class="filter-btn" onclick="filterPitches('followup', this)">Follow Up</button>
+    <button class="filter-btn" onclick="filterPitches('interested', this)">Interested</button>
+    <button class="filter-btn" onclick="filterPitches('closed', this)">Closed</button>
+    <button class="filter-btn" onclick="filterPitches('no', this)">No Thanks</button>
+  </div>
+
+  <div class="section-title">Your Pitches</div>
+  <div class="pitch-list" id="pitchList">
+    <div class="empty">No pitches logged yet. Add your first one above.</div>
+  </div>
+</div>
+
+<script>
+  let pitches = JSON.parse(localStorage.getItem('pitches') || '[]');
+  let currentFilter = 'all';
+
+  function addPitch() {
+    const name = document.getElementById('bizName').value.trim();
+    if (!name) return;
+    const pitch = {
+      id: Date.now(),
+      name,
+      method: document.getElementById('method').value,
+      status: document.getElementById('status').value,
+      date: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric'}),
+      timestamp: Date.now()
+    };
+    pitches.unshift(pitch);
+    save();
+    document.getElementById('bizName').value = '';
+    render();
+  }
+
+  function updateStatus(id, newStatus) {
+    const p = pitches.find(p => p.id === id);
+    if (p) { p.status = newStatus; save(); render(); }
+  }
+
+  function deletePitch(id) {
+    pitches = pitches.filter(p => p.id !== id);
+    save();
+    render();
+  }
+
+  function filterPitches(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  function save() { localStorage.setItem('pitches', JSON.stringify(pitches)); }
+
+  function isFollowUpDue(p) {
+    if (p.status !== 'sent') return false;
+    const hoursSince = (Date.now() - p.timestamp) / (1000 * 60 * 60);
+    return hoursSince >= 48;
+  }
+
+  function render() {
+    const list = document.getElementById('pitchList');
+    let filtered = currentFilter === 'all' ? pitches : pitches.filter(p => p.status === currentFilter);
+
+    document.getElementById('totalCount').textContent = pitches.length;
+    document.getElementById('interestedCount').textContent = pitches.filter(p => p.status === 'interested').length;
+    document.getElementById('closedCount').textContent = pitches.filter(p => p.status === 'closed').length;
+
+    if (!filtered.length) {
+      list.innerHTML = '<div class="empty">No pitches here yet.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(p => {
+      const followup = isFollowUpDue(p) ? '<span class="followup-badge">⚠️ Follow up!</span>' : '';
+      const statuses = ['sent','replied','interested','closed','no','followup'];
+      const labels = {sent:'Sent',replied:'Replied',interested:'Interested 🔥',closed:'Closed 💰',no:'No Thanks',followup:'Follow Up'};
+      return `
+        <div class="pitch-card">
+          <div>
+            <div class="pitch-name">${p.name}${followup}</div>
+            <div class="pitch-method">${p.method}</div>
+          </div>
+          <div class="pitch-date">${p.date}</div>
+          <select class="status-badge status-${p.status}" onchange="updateStatus(${p.id}, this.value)" style="background:transparent;border:none;cursor:pointer;font-weight:600;font-size:0.75rem;">
+            ${statuses.map(s => `<option value="${s}" ${s===p.status?'selected':''} style="background:#1a1a1a">${labels[s]}</option>`).join('')}
+          </select>
+          <button class="btn-delete" onclick="deletePitch(${p.id})">✕</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Pre-load your 5 pitches if empty
+  if (pitches.length === 0) {
+    const businesses = [
+      {name:'Lessard\'s Barber Shop', method:'Instagram DM', status:'sent'},
+      {name:'Charles Taylor Moving Co', method:'Instagram DM', status:'sent'},
+      {name:'Cashman Roofing', method:'Instagram DM', status:'sent'},
+      {name:'South Boston Auto Tech', method:'Instagram DM', status:'sent'},
+      {name:'Blink Moving & Storage', method:'Instagram DM', status:'sent'},
+      {name:'Martinez Tires', method:'Instagram DM', status:'sent'},
+    ];
+    // Only pre-load Lessard's as sent, rest as not yet sent
+    pitches = [{id: Date.now(), name:"Lessard's Barber Shop", method:"Instagram DM", status:"sent", date: "Mar 16", timestamp: Date.now() - (24*60*60*1000)}];
+    save();
+  }
+
+  render();
+</script>
+</body>
+</html>
